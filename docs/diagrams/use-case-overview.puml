@@ -1,0 +1,130 @@
+@startuml
+title HỆ THỐNG QUẢN LÝ TÀI XẾ\nDriver Management System - Use Case tổng quát
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor "Người dùng\nhệ thống" as User
+actor "Quản trị viên\nADMIN" as Admin
+actor "Nhân sự\nHR" as HR
+actor "Quản lý\nMANAGER" as Manager
+actor "Kế toán\nACCOUNTANT" as Accountant
+actor "Tài xế\nDRIVER" as Driver
+
+User <|-- Admin
+User <|-- HR
+User <|-- Manager
+User <|-- Accountant
+User <|-- Driver
+
+rectangle "HỆ THỐNG QUẢN LÝ TÀI XẾ\n(Driver Management System)" {
+  package "Xác thực và tài khoản" {
+    usecase "Đăng nhập" as UC_Login
+    usecase "Đăng xuất" as UC_Logout
+    usecase "Xem thông tin\ntài khoản hiện tại" as UC_Me
+    usecase "Chuyển đổi\nngôn ngữ Anh/Việt" as UC_Lang
+  }
+
+  package "Tài xế và hồ sơ" {
+    usecase "Quản lý tài xế" as UC_Drivers
+    usecase "Xem chi tiết\nhồ sơ tài xế" as UC_DriverDetail
+    usecase "Quản lý hồ sơ\ntài xế" as UC_DriverProfile
+    usecase "Liên kết tài khoản\ntài xế" as UC_LinkAccount
+  }
+
+  package "Vận hành nhân sự" {
+    usecase "Quản lý khóa đào tạo" as UC_Courses
+    usecase "Quản lý kết quả\nđào tạo" as UC_Results
+    usecase "Quản lý đánh giá\ntài xế" as UC_Evaluations
+    usecase "Quản lý đơn\nnghỉ phép" as UC_Leave
+    usecase "Duyệt hoặc từ chối\nđơn nghỉ phép" as UC_LeaveApprove
+  }
+
+  package "Chấm công, lương và vi phạm" {
+    usecase "Quản lý chấm công" as UC_Attendance
+    usecase "Quản lý kỳ lương\nvà bảng lương" as UC_Payroll
+    usecase "Duyệt / từ chối /\nthanh toán lương" as UC_PayrollWorkflow
+    usecase "Quản lý vi phạm" as UC_Violations
+    usecase "Giải quyết vi phạm" as UC_ResolveViolation
+  }
+
+  package "Dashboard và báo cáo" {
+    usecase "Xem Dashboard" as UC_Dashboard
+    usecase "Xem báo cáo" as UC_Reports
+    usecase "Xuất báo cáo Excel" as UC_Excel
+    usecase "Xuất báo cáo PDF" as UC_PDF
+  }
+
+  package "Cổng tự phục vụ tài xế" {
+    usecase "Xem hồ sơ cá nhân" as UC_MyProfile
+    usecase "Xem dữ liệu cá nhân" as UC_MyData
+    usecase "Tạo đơn nghỉ phép\ncá nhân" as UC_MyLeaveCreate
+  }
+}
+
+User --> UC_Login
+User --> UC_Logout
+User --> UC_Me
+User --> UC_Lang
+
+Admin --> UC_Drivers
+Admin --> UC_DriverDetail
+Admin --> UC_DriverProfile
+Admin --> UC_LinkAccount
+Admin --> UC_Attendance
+Admin --> UC_Payroll
+Admin --> UC_PayrollWorkflow
+Admin --> UC_Violations
+Admin --> UC_ResolveViolation
+Admin --> UC_Courses
+Admin --> UC_Results
+Admin --> UC_Evaluations
+Admin --> UC_Leave
+Admin --> UC_LeaveApprove
+Admin --> UC_Dashboard
+Admin --> UC_Reports
+Admin --> UC_Excel
+Admin --> UC_PDF
+
+HR --> UC_Drivers
+HR --> UC_DriverDetail
+HR --> UC_DriverProfile
+HR --> UC_Courses
+HR --> UC_Results
+HR --> UC_Evaluations
+HR --> UC_Leave
+HR --> UC_Dashboard
+HR --> UC_Reports
+
+Manager --> UC_DriverDetail
+Manager --> UC_Evaluations
+Manager --> UC_LeaveApprove
+Manager --> UC_Violations
+Manager --> UC_ResolveViolation
+Manager --> UC_Dashboard
+Manager --> UC_Reports
+
+Accountant --> UC_Attendance
+Accountant --> UC_Payroll
+Accountant --> UC_PayrollWorkflow
+Accountant --> UC_Dashboard
+Accountant --> UC_Reports
+Accountant --> UC_Excel
+Accountant --> UC_PDF
+
+Driver --> UC_MyProfile
+Driver --> UC_MyData
+Driver --> UC_MyLeaveCreate
+
+UC_Excel ..> UC_Reports : <<extend>>
+UC_PDF ..> UC_Reports : <<extend>>
+UC_DriverProfile ..> UC_DriverDetail : <<include>>
+UC_LinkAccount ..> UC_DriverDetail : <<include>>
+
+legend right
+  Global administration: ADMIN/HR/MANAGER/ACCOUNTANT theo quyền RBAC.
+  Ownership-scoped self-service: DRIVER chỉ dùng /driver-portal và /api/me.
+  Export: yêu cầu report.export cùng quyền xem domain tương ứng.
+endlegend
+@enduml

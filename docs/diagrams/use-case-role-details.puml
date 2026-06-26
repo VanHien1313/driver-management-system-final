@@ -1,0 +1,155 @@
+@startuml
+title HỆ THỐNG QUẢN LÝ TÀI XẾ\nUse Case chi tiết theo vai trò nội bộ
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor "Quản trị viên\nADMIN" as Admin
+actor "Nhân sự\nHR" as HR
+actor "Quản lý\nMANAGER" as Manager
+actor "Kế toán\nACCOUNTANT" as Accountant
+
+rectangle "HỆ THỐNG QUẢN LÝ TÀI XẾ" {
+  package "Tài xế và hồ sơ" {
+    usecase "Thêm tài xế" as D_Create
+    usecase "Cập nhật tài xế" as D_Update
+    usecase "Xóa tài xế" as D_Delete
+    usecase "Xem chi tiết tài xế" as D_View
+    usecase "Liên kết / hủy liên kết\ntài khoản" as D_Link
+    usecase "Quản lý bằng lái" as D_License
+    usecase "Quản lý hồ sơ sức khỏe" as D_Health
+    usecase "Quản lý hợp đồng" as D_Contract
+  }
+
+  package "Chấm công" {
+    usecase "Xem chấm công" as A_View
+    usecase "Tạo / sửa / xóa\nchấm công" as A_Manage
+  }
+
+  package "Lương" {
+    usecase "Xem kỳ lương\nvà bảng lương" as P_View
+    usecase "Tạo / cập nhật /\nxóa kỳ lương" as P_Period
+    usecase "Tạo hoặc tính\nbảng lương" as P_Calc
+    usecase "Duyệt hoặc từ chối\nbảng lương" as P_Approve
+    usecase "Đánh dấu đã\nthanh toán" as P_Pay
+  }
+
+  package "Vi phạm" {
+    usecase "Xem vi phạm" as V_View
+    usecase "Tạo / sửa / xóa\nvi phạm" as V_Manage
+    usecase "Khiếu nại vi phạm" as V_Appeal
+    usecase "Giải quyết vi phạm" as V_Resolve
+  }
+
+  package "Đào tạo và đánh giá" {
+    usecase "Quản lý khóa đào tạo" as T_Courses
+    usecase "Quản lý kết quả đào tạo" as T_Results
+    usecase "Xem đánh giá tài xế" as E_View
+    usecase "Quản lý đánh giá tài xế" as E_Manage
+  }
+
+  package "Nghỉ phép" {
+    usecase "Xem đơn nghỉ phép" as L_View
+    usecase "Tạo / sửa / xóa\nđơn nghỉ phép" as L_Manage
+    usecase "Duyệt đơn nghỉ phép" as L_Approve
+    usecase "Từ chối đơn nghỉ phép" as L_Reject
+  }
+
+  package "Dashboard và báo cáo" {
+    usecase "Xem Dashboard" as R_Dashboard
+    usecase "Xem báo cáo" as R_View
+    usecase "Xuất Excel" as R_Excel
+    usecase "Xuất PDF" as R_PDF
+  }
+}
+
+Admin --> D_Create
+Admin --> D_Update
+Admin --> D_Delete
+Admin --> D_View
+Admin --> D_Link
+Admin --> D_License
+Admin --> D_Health
+Admin --> D_Contract
+Admin --> A_View
+Admin --> A_Manage
+Admin --> P_View
+Admin --> P_Period
+Admin --> P_Calc
+Admin --> P_Approve
+Admin --> P_Pay
+Admin --> V_View
+Admin --> V_Manage
+Admin --> V_Appeal
+Admin --> V_Resolve
+Admin --> T_Courses
+Admin --> T_Results
+Admin --> E_View
+Admin --> E_Manage
+Admin --> L_View
+Admin --> L_Manage
+Admin --> L_Approve
+Admin --> L_Reject
+Admin --> R_Dashboard
+Admin --> R_View
+Admin --> R_Excel
+Admin --> R_PDF
+
+HR --> D_Create
+HR --> D_Update
+HR --> D_Delete
+HR --> D_View
+HR --> D_License
+HR --> D_Health
+HR --> D_Contract
+HR --> T_Courses
+HR --> T_Results
+HR --> E_View
+HR --> E_Manage
+HR --> L_View
+HR --> L_Manage
+HR --> R_Dashboard
+HR --> R_View
+
+Manager --> D_View
+Manager --> E_View
+Manager --> E_Manage
+Manager --> L_View
+Manager --> L_Approve
+Manager --> L_Reject
+Manager --> V_View
+Manager --> V_Resolve
+Manager --> R_Dashboard
+Manager --> R_View
+
+Accountant --> A_View
+Accountant --> A_Manage
+Accountant --> P_View
+Accountant --> P_Period
+Accountant --> P_Calc
+Accountant --> P_Approve
+Accountant --> P_Pay
+Accountant --> R_Dashboard
+Accountant --> R_View
+Accountant --> R_Excel
+Accountant --> R_PDF
+
+D_License ..> D_View : <<include>>
+D_Health ..> D_View : <<include>>
+D_Contract ..> D_View : <<include>>
+D_Link ..> D_View : <<include>>
+P_Calc ..> P_View : <<include>>
+P_Approve ..> P_View : <<extend>>
+P_Pay ..> P_View : <<extend>>
+L_Approve ..> L_View : <<extend>>
+L_Reject ..> L_View : <<extend>>
+R_Excel ..> R_View : <<extend>>
+R_PDF ..> R_View : <<extend>>
+
+note bottom
+  HR quản lý đơn nghỉ nhưng không duyệt/từ chối nếu không có leave.approve.
+  MANAGER giải quyết vi phạm nhưng không CRUD/khiếu nại nếu không có violation.manage.
+  ACCOUNTANT là vai trò chính cho chấm công, lương và xuất báo cáo.
+end note
+@enduml

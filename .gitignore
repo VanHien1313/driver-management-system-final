@@ -1,0 +1,87 @@
+# =========================
+# Virtual environments
+# =========================
+h_venv/
+venv/
+.venv/
+env/
+ENV/
+
+# =========================
+# Environment variables
+# =========================
+.env
+*.env
+.env.*
+!*.env.example
+
+# =========================
+# Python cache
+# =========================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# =========================
+# Node / React / Vite
+# =========================
+node_modules/
+dist/
+build/
+.vite/
+
+# =========================
+# Logs
+# =========================
+*.log
+logs/
+
+# =========================
+# Database local / backup files
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+*.bak
+*.mdf
+*.ldf
+
+# =========================
+# Secrets / certificates
+# =========================
+*.key
+*.pem
+*.pfx
+*.crt
+
+# =========================
+# IDE / OS
+# =========================
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node / NestJS
+backend-node/node_modules/
+backend-node/dist/
+backend-node/.env
+backend-node/.env.local
+
+# Prisma
+backend-node/prisma/dev.db
+backend-node/prisma/dev.db-journal
+
+# Logs
+backend-node/logs/
+backend-node/*.log
+backend-node/npm-debug.log*
+backend-node/yarn-debug.log*
+backend-node/yarn-error.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db

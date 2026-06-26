@@ -1,0 +1,645 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+  schemas  = ["audit", "core", "payroll", "security", "training", "workflow"]
+}
+
+model driver_health_records {
+  id               Int       @id(map: "PK__driver_h__3213E83F91601217") @default(autoincrement())
+  driver_id        Int
+  health_cert_code String    @unique(map: "UQ__driver_h__78418D8506D6BEF3") @db.NVarChar(50)
+  hospital_name    String    @db.NVarChar(150)
+  doctor_name      String?   @db.NVarChar(100)
+  issue_date       DateTime  @db.Date
+  expiry_date      DateTime  @db.Date
+  result           String    @default("N'pass'", map: "DF__driver_he__resul__04E4BC85") @db.NVarChar(20)
+  note             String?   @db.NVarChar(500)
+  is_deleted       Boolean   @default(false, map: "DF__driver_he__is_de__05D8E0BE")
+  deleted_at       DateTime?
+  created_at       DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__driver_he__creat__06CD04F7")
+  updated_at       DateTime?
+  created_by       Int?
+  drivers          drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_health_drivers")
+
+  @@schema("core")
+}
+
+model driver_licenses {
+  id                Int       @id(map: "PK__driver_l__3213E83F4BC26E4C") @default(autoincrement())
+  driver_id         Int
+  license_number    String    @unique(map: "UQ__driver_l__D482A0032142D780") @db.NVarChar(50)
+  license_class     String    @db.NVarChar(10)
+  issue_date        DateTime  @db.Date
+  expiry_date       DateTime  @db.Date
+  issuing_authority String?   @db.NVarChar(150)
+  status            String    @default("N'valid'", map: "DF__driver_li__statu__7B5B524B") @db.NVarChar(20)
+  is_deleted        Boolean   @default(false, map: "DF__driver_li__is_de__7C4F7684")
+  deleted_at        DateTime?
+  created_at        DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__driver_li__creat__7D439ABD")
+  updated_at        DateTime?
+  created_by        Int?
+  updated_by        Int?
+  drivers           drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_licenses_drivers")
+
+  @@index([expiry_date, status, is_deleted], map: "IDX_licenses_expiry")
+  @@schema("core")
+}
+
+model drivers {
+  id                              Int                     @id(map: "PK__drivers__3213E83F49DCCFB5") @default(autoincrement())
+  user_id                         Int?
+  driver_code                     String                  @unique(map: "UQ__drivers__9B64A2DBF74CA0B4") @db.NVarChar(30)
+  full_name                       String                  @db.NVarChar(100)
+  date_of_birth                   DateTime                @db.Date
+  gender                          String                  @default("N'male'", map: "DF__drivers__gender__6EF57B66") @db.NVarChar(10)
+  citizen_id                      String                  @unique(map: "UQ__drivers__F6CBBCF092F452D1") @db.NVarChar(20)
+  phone                           String                  @db.NVarChar(20)
+  email                           String?                 @db.NVarChar(100)
+  address                         String?                 @db.NVarChar(255)
+  emergency_contact               String?                 @db.NVarChar(100)
+  emergency_phone                 String?                 @db.NVarChar(20)
+  hire_date                       DateTime                @db.Date
+  termination_date                DateTime?               @db.Date
+  status                          String                  @default("N'active'", map: "DF__drivers__status__70DDC3D8") @db.NVarChar(30)
+  is_deleted                      Boolean                 @default(false, map: "DF__drivers__is_dele__71D1E811")
+  deleted_at                      DateTime?
+  deleted_by                      Int?
+  created_at                      DateTime                @default(dbgenerated("sysdatetime()"), map: "DF__drivers__created__72C60C4A")
+  updated_at                      DateTime?
+  created_by                      Int?
+  updated_by                      Int?
+  attendance_records              attendance_records[]
+  driver_assignments              driver_assignments[]
+  driver_evaluations              driver_evaluations[]
+  driver_health_records           driver_health_records[]
+  driver_licenses                 driver_licenses[]
+  users_drivers_deleted_byTousers users?                  @relation("drivers_deleted_byTousers", fields: [deleted_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_drivers_deleted_by")
+  users_drivers_user_idTousers    users?                  @relation("drivers_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_drivers_users")
+  employment_contracts            employment_contracts[]
+  leave_requests                  leave_requests[]
+  payrolls                        payrolls[]
+  results                         results[]
+  violations                      violations[]
+
+  @@index([hire_date], map: "IDX_drivers_hire_date")
+  @@index([status, is_deleted], map: "IDX_drivers_status")
+  @@schema("core")
+}
+
+model driver_assignments {
+  id               Int         @id(map: "PK_driver_assignments") @default(autoincrement())
+  driver_id        Int
+  shift_id         Int
+  start_datetime   DateTime
+  end_datetime     DateTime
+  assignment_type  String      @default("N'shift'", map: "DF_driver_assignments_type") @db.NVarChar(30)
+  status           String      @default("N'scheduled'", map: "DF_driver_assignments_status") @db.NVarChar(20)
+  location         String?     @db.NVarChar(255)
+  task_description String?     @db.NVarChar(500)
+  notes            String?     @db.NVarChar(500)
+  assigned_by      Int?
+  is_deleted       Boolean     @default(false, map: "DF_driver_assignments_is_deleted")
+  created_at       DateTime    @default(dbgenerated("sysdatetime()"), map: "DF_driver_assignments_created_at")
+  updated_at       DateTime?
+  deleted_at       DateTime?
+  drivers          drivers     @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_assignments_drivers")
+  work_shifts      work_shifts @relation(fields: [shift_id], references: [id], onUpdate: NoAction, map: "FK_assignments_work_shifts")
+  users            users?      @relation(fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_assignments_assigned_by")
+
+  @@index([driver_id, start_datetime, end_datetime, is_deleted], map: "IDX_assignments_driver_time")
+  @@index([status, is_deleted, start_datetime], map: "IDX_assignments_status_time")
+  @@index([shift_id, start_datetime, is_deleted], map: "IDX_assignments_shift_time")
+  @@index([assigned_by, created_at], map: "IDX_assignments_assigned_by")
+  @@schema("core")
+}
+
+model employment_contracts {
+  id                 Int       @id(map: "PK__employme__3213E83F012ED1ED") @default(autoincrement())
+  driver_id          Int
+  contract_code      String    @unique(map: "UQ__employme__68CFBDBABE97E526") @db.NVarChar(50)
+  contract_type      String    @default("N'definite'", map: "DF__employmen__contr__0D7A0286") @db.NVarChar(30)
+  start_date         DateTime  @db.Date
+  end_date           DateTime? @db.Date
+  probation_end_date DateTime? @db.Date
+  base_salary        Decimal   @db.Decimal(18, 2)
+  position           String?   @db.NVarChar(100)
+  signed_at          DateTime? @db.Date
+  status             String    @default("N'active'", map: "DF__employmen__statu__0F624AF8") @db.NVarChar(20)
+  is_deleted         Boolean   @default(false, map: "DF__employmen__is_de__10566F31")
+  deleted_at         DateTime?
+  created_at         DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__employmen__creat__114A936A")
+  updated_at         DateTime?
+  created_by         Int?
+  updated_by         Int?
+  drivers            drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_contracts_drivers")
+
+  @@schema("core")
+}
+
+model permissions {
+  id               Int                @id(map: "PK__permissi__3213E83FD7163CA1") @default(autoincrement())
+  permission_name  String             @unique(map: "UQ__permissi__81C0F5A2858C7125") @db.NVarChar(100)
+  module           String             @db.NVarChar(50)
+  description      String?            @db.NVarChar(255)
+  created_at       DateTime           @default(dbgenerated("sysdatetime()"), map: "DF__permissio__creat__4AB81AF0")
+  role_permissions role_permissions[]
+
+  @@schema("security")
+}
+
+model role_permissions {
+  role_id       Int
+  permission_id Int
+  granted_at    DateTime    @default(dbgenerated("sysdatetime()"), map: "DF__role_perm__grant__534D60F1")
+  granted_by    Int?
+  users         users?      @relation(fields: [granted_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_rp_granted_by")
+  permissions   permissions @relation(fields: [permission_id], references: [id], onUpdate: NoAction, map: "FK_rp_permissions")
+  roles         roles       @relation(fields: [role_id], references: [id], onUpdate: NoAction, map: "FK_rp_roles")
+
+  @@id([role_id, permission_id], map: "PK_role_permissions")
+  @@schema("security")
+}
+
+model roles {
+  id               Int                @id(map: "PK__roles__3213E83FDBF56C4A") @default(autoincrement())
+  role_name        String             @unique(map: "UQ__roles__783254B118636444") @db.NVarChar(50)
+  description      String?            @db.NVarChar(255)
+  is_system        Boolean            @default(false, map: "DF__roles__is_system__4E88ABD4")
+  is_deleted       Boolean            @default(false, map: "DF__roles__is_delete__4F7CD00D")
+  deleted_at       DateTime?
+  created_at       DateTime           @default(dbgenerated("sysdatetime()"), map: "DF__roles__created_a__5070F446")
+  role_permissions role_permissions[]
+  users            users[]
+
+  @@schema("security")
+}
+
+model work_shifts {
+  id                 Int                  @id(map: "PK_work_shifts") @default(autoincrement())
+  shift_code         String               @db.NVarChar(30)
+  shift_name         String               @db.NVarChar(100)
+  default_start_time DateTime             @db.Time
+  default_end_time   DateTime             @db.Time
+  description        String?              @db.NVarChar(500)
+  is_active          Boolean              @default(true, map: "DF_work_shifts_is_active")
+  is_deleted         Boolean              @default(false, map: "DF_work_shifts_is_deleted")
+  created_at         DateTime             @default(dbgenerated("sysdatetime()"), map: "DF_work_shifts_created_at")
+  updated_at         DateTime?
+  deleted_at         DateTime?
+  driver_assignments driver_assignments[]
+
+  @@index([is_active, is_deleted], map: "IDX_work_shifts_active")
+  @@schema("core")
+}
+
+model user_sessions {
+  id            BigInt    @id(map: "PK__user_ses__3213E83F19BD716B") @default(autoincrement())
+  user_id       Int
+  session_token String    @unique(map: "UQ__user_ses__E598F5C837ABCFD6") @db.NVarChar(512)
+  device_info   String?   @db.NVarChar(255)
+  ip_address    String?   @db.NVarChar(45)
+  login_at      DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__user_sess__login__68487DD7")
+  expires_at    DateTime
+  logout_at     DateTime?
+  is_active     Boolean   @default(true, map: "DF__user_sess__is_ac__693CA210")
+  users         users     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_sessions_users")
+
+  @@index([user_id, is_active, expires_at], map: "IDX_sessions_user_active")
+  @@schema("security")
+}
+
+model users {
+  id                                                      Int                  @id(map: "PK__users__3213E83FBA002565") @default(autoincrement())
+  username                                                String               @unique(map: "UQ__users__F3DBC57287EEE0A4") @db.NVarChar(50)
+  password_hash                                           String               @db.NVarChar(512)
+  password_salt                                           String               @db.NVarChar(128)
+  full_name                                               String               @db.NVarChar(100)
+  email                                                   String?              @unique(map: "UQ__users__AB6E61649CB93F35") @db.NVarChar(100)
+  phone                                                   String?              @db.NVarChar(20)
+  role_id                                                 Int
+  status                                                  String               @default("N'active'", map: "DF__users__status__59FA5E80") @db.NVarChar(20)
+  failed_login_count                                      Int                  @default(0, map: "DF__users__failed_lo__5AEE82B9") @db.TinyInt
+  locked_until                                            DateTime?
+  last_login                                              DateTime?
+  refresh_token_hash                                      String?              @db.NVarChar(512)
+  must_change_password                                    Boolean              @default(false, map: "DF__users__must_chan__5BE2A6F2")
+  is_deleted                                              Boolean              @default(false, map: "DF__users__is_delete__5CD6CB2B")
+  deleted_at                                              DateTime?
+  deleted_by                                              Int?
+  created_at                                              DateTime             @default(dbgenerated("sysdatetime()"), map: "DF__users__created_a__5DCAEF64")
+  updated_at                                              DateTime?
+  created_by                                              Int?
+  updated_by                                              Int?
+  approval_requests_approval_requests_approver_idTousers  approval_requests[]  @relation("approval_requests_approver_idTousers")
+  approval_requests_approval_requests_requester_idTousers approval_requests[]  @relation("approval_requests_requester_idTousers")
+  attendance_records                                      attendance_records[]
+  audit_logs                                              audit_logs[]
+  driver_assignments                                      driver_assignments[]
+  driver_evaluations                                      driver_evaluations[]
+  drivers_drivers_deleted_byTousers                       drivers[]            @relation("drivers_deleted_byTousers")
+  drivers_drivers_user_idTousers                          drivers[]            @relation("drivers_user_idTousers")
+  leave_requests                                          leave_requests[]
+  notification_queue                                      notification_queue[]
+  notifications                                           notifications[]
+  payrolls                                                payrolls[]
+  periods                                                 periods[]
+  role_permissions                                        role_permissions[]
+  system_configs                                          system_configs[]
+  system_logs                                             system_logs[]
+  user_sessions                                           user_sessions[]
+  users_users_created_byTousers                           users?               @relation("users_created_byTousers", fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_users_created_by")
+  other_users_users_created_byTousers                     users[]              @relation("users_created_byTousers")
+  users_users_deleted_byTousers                           users?               @relation("users_deleted_byTousers", fields: [deleted_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_users_deleted_by")
+  other_users_users_deleted_byTousers                     users[]              @relation("users_deleted_byTousers")
+  roles                                                   roles                @relation(fields: [role_id], references: [id], onUpdate: NoAction, map: "FK_users_roles")
+  users_users_updated_byTousers                           users?               @relation("users_updated_byTousers", fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_users_updated_by")
+  other_users_users_updated_byTousers                     users[]              @relation("users_updated_byTousers")
+  violations                                              violations[]
+
+  @@schema("security")
+}
+
+model allowance_types {
+  id             Int             @id(map: "PK__allowanc__3213E83F0372B0A3") @default(autoincrement())
+  allowance_code String          @unique(map: "UQ__allowanc__3A79DAB74E3436EE") @db.NVarChar(20)
+  allowance_name String          @db.NVarChar(100)
+  default_amount Decimal         @default(0, map: "DF__allowance__defau__57DD0BE4") @db.Decimal(15, 2)
+  is_taxable     Boolean         @default(false, map: "DF__allowance__is_ta__59C55456")
+  description    String?         @db.NVarChar(255)
+  is_deleted     Boolean         @default(false, map: "DF__allowance__is_de__5AB9788F")
+  deleted_at     DateTime?
+  created_at     DateTime        @default(dbgenerated("sysdatetime()"), map: "DF__allowance__creat__5BAD9CC8")
+  payroll_items  payroll_items[]
+
+  @@schema("payroll")
+}
+
+model approval_requests {
+  id                                          Int       @id(map: "PK__approval__3213E83F9AD998C9") @default(autoincrement())
+  request_type                                String    @db.NVarChar(50)
+  reference_id                                Int
+  requester_id                                Int
+  approver_id                                 Int?
+  status                                      String    @default("N'pending'", map: "DF__approval___statu__3CF40B7E") @db.NVarChar(20)
+  request_note                                String?   @db.NVarChar(Max)
+  response_note                               String?   @db.NVarChar(Max)
+  requested_at                                DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__approval___reque__3EDC53F0")
+  responded_at                                DateTime?
+  users_approval_requests_approver_idTousers  users?    @relation("approval_requests_approver_idTousers", fields: [approver_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_approval_approver")
+  users_approval_requests_requester_idTousers users     @relation("approval_requests_requester_idTousers", fields: [requester_id], references: [id], onUpdate: NoAction, map: "FK_approval_requester")
+
+  @@schema("workflow")
+}
+
+model attendance_archive {
+  id             BigInt   @id(map: "PK_attendance_archive")
+  driver_id      Int
+  work_date      DateTime @db.Date
+  status         String   @db.NVarChar(20)
+  total_hours    Decimal  @db.Decimal(5, 2)
+  overtime_hours Decimal  @db.Decimal(5, 2)
+  trip_count     Int      @db.TinyInt
+  created_at     DateTime
+  archived_at    DateTime @default(dbgenerated("sysdatetime()"), map: "DF__attendanc__archi__66EA454A")
+
+  @@index([driver_id, work_date], map: "IDX_att_archive_driver")
+  @@schema("payroll")
+}
+
+model attendance_records {
+  id              BigInt    @id(map: "PK__attendan__3213E83F2F5EEC90") @default(autoincrement())
+  driver_id       Int
+  work_date       DateTime  @db.Date
+  status          String    @default("N'present'", map: "DF__attendanc__statu__690797E6") @db.NVarChar(20)
+  check_in        DateTime? @db.Time
+  check_out       DateTime? @db.Time
+  total_hours     Decimal   @default(0, map: "DF__attendanc__total__6AEFE058") @db.Decimal(5, 2)
+  overtime_hours  Decimal   @default(0, map: "DF__attendanc__overt__6CD828CA") @db.Decimal(5, 2)
+  trip_count      Int       @default(0, map: "DF__attendanc__trip___6EC0713C") @db.TinyInt
+  check_in_source String    @default("N'manual'", map: "DF__attendanc__check__70A8B9AE") @db.NVarChar(20)
+  note            String?   @db.NVarChar(500)
+  approved_by     Int?
+  is_deleted      Boolean   @default(false, map: "DF__attendanc__is_de__72910220")
+  deleted_at      DateTime?
+  created_at      DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__attendanc__creat__73852659")
+  updated_at      DateTime?
+  created_by      Int?
+  users           users?    @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_attendance_approved_by")
+  drivers         drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_attendance_drivers")
+
+  @@unique([driver_id, work_date], map: "UQ_attendance")
+  @@index([driver_id, work_date, is_deleted], map: "IDX_attendance_driver_date")
+  @@schema("payroll")
+}
+
+model audit_logs {
+  id           BigInt   @id(map: "PK__audit_lo__3213E83F0DC1B294") @default(autoincrement())
+  user_id      Int?
+  action       String   @db.NVarChar(20)
+  schema_name  String   @db.NVarChar(50)
+  table_name   String   @db.NVarChar(100)
+  record_id    String?  @db.NVarChar(50)
+  old_values   String?  @db.NVarChar(Max)
+  new_values   String?  @db.NVarChar(Max)
+  changed_cols String?  @db.NVarChar(Max)
+  ip_address   String?  @db.NVarChar(45)
+  user_agent   String?  @db.NVarChar(500)
+  created_at   DateTime @default(dbgenerated("sysdatetime()"), map: "DF__audit_log__creat__29E1370A")
+  users        users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_audit_users")
+
+  @@index([schema_name, table_name, created_at], map: "IDX_audit_table_date")
+  @@index([user_id, created_at], map: "IDX_audit_user_date")
+  @@schema("audit")
+}
+
+model audit_logs_archive {
+  id          BigInt   @id(map: "PK_audit_archive")
+  user_id     Int?
+  action      String   @db.NVarChar(20)
+  schema_name String   @db.NVarChar(50)
+  table_name  String   @db.NVarChar(100)
+  record_id   String?  @db.NVarChar(50)
+  old_values  String?  @db.NVarChar(Max)
+  new_values  String?  @db.NVarChar(Max)
+  created_at  DateTime
+  archived_at DateTime @default(dbgenerated("sysdatetime()"), map: "DF__audit_log__archi__69C6B1F5")
+
+  @@index([created_at], map: "IDX_audit_archive_date")
+  @@schema("audit")
+}
+
+model notification_queue {
+  id           BigInt    @id(map: "PK__notifica__3213E83F74C7219D") @default(autoincrement())
+  user_id      Int
+  channel      String    @db.NVarChar(20)
+  payload      String    @db.NVarChar(Max)
+  status       String    @default("N'pending'", map: "DF__notificat__statu__4F47C5E3") @db.NVarChar(20)
+  retry_count  Int       @default(0, map: "DF__notificat__retry__51300E55") @db.TinyInt
+  scheduled_at DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__notificat__sched__5224328E")
+  processed_at DateTime?
+  error_msg    String?   @db.NVarChar(Max)
+  created_at   DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__notificat__creat__531856C7")
+  users        users     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_nqueue_users")
+
+  @@schema("workflow")
+}
+
+model payroll_audit {
+  id          BigInt   @id(map: "PK__payroll___3213E83F0230BB63") @default(autoincrement())
+  payroll_id  Int
+  driver_id   Int
+  period_id   Int
+  action      String   @db.NVarChar(20)
+  old_net     Decimal? @db.Decimal(15, 2)
+  new_net     Decimal? @db.Decimal(15, 2)
+  changed_by  Int?
+  change_note String?  @db.NVarChar(500)
+  created_at  DateTime @default(dbgenerated("sysdatetime()"), map: "DF__payroll_a__creat__2DB1C7EE")
+
+  @@schema("audit")
+}
+
+model payroll_items {
+  id                Int              @id(map: "PK__payroll___3213E83F1452621C") @default(autoincrement())
+  payroll_id        Int
+  allowance_type_id Int?
+  item_type         String           @db.NVarChar(20)
+  description       String?          @db.NVarChar(255)
+  amount            Decimal          @default(0, map: "DF__payroll_i__amoun__16CE6296") @db.Decimal(15, 2)
+  is_deduction      Boolean          @default(false, map: "DF__payroll_i__is_de__17C286CF")
+  created_at        DateTime         @default(dbgenerated("sysdatetime()"), map: "DF__payroll_i__creat__18B6AB08")
+  allowance_types   allowance_types? @relation(fields: [allowance_type_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_pitems_allowance")
+  payrolls          payrolls         @relation(fields: [payroll_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_pitems_payrolls")
+
+  @@schema("payroll")
+}
+
+model payrolls {
+  id               Int             @id(map: "PK__payrolls__3213E83FC3E7D080") @default(autoincrement())
+  driver_id        Int
+  period_id        Int
+  base_salary      Decimal         @default(0, map: "DF__payrolls__base_s__7B264821") @db.Decimal(15, 2)
+  trip_count       Int             @default(0, map: "DF__payrolls__trip_c__7D0E9093")
+  overtime_pay     Decimal         @default(0, map: "DF__payrolls__overti__7EF6D905") @db.Decimal(15, 2)
+  allowance_total  Decimal         @default(0, map: "DF__payrolls__allowa__00DF2177") @db.Decimal(15, 2)
+  bonus_total      Decimal         @default(0, map: "DF__payrolls__bonus___02C769E9") @db.Decimal(15, 2)
+  penalty_total    Decimal         @default(0, map: "DF__payrolls__penalt__04AFB25B") @db.Decimal(15, 2)
+  insurance_amount Decimal         @default(0, map: "DF__payrolls__insura__0697FACD") @db.Decimal(15, 2)
+  tax_amount       Decimal         @default(0, map: "DF__payrolls__tax_am__0880433F") @db.Decimal(15, 2)
+  gross_salary     Decimal?        @db.Decimal(18, 2)
+  net_salary       Decimal         @default(0, map: "DF__payrolls__net_sa__0A688BB1") @db.Decimal(15, 2)
+  status           String          @default("N'draft'", map: "DF__payrolls__status__0C50D423") @db.NVarChar(20)
+  approved_by      Int?
+  approved_at      DateTime?
+  paid_at          DateTime?
+  is_deleted       Boolean         @default(false, map: "DF__payrolls__is_del__0E391C95")
+  deleted_at       DateTime?
+  created_at       DateTime        @default(dbgenerated("sysdatetime()"), map: "DF__payrolls__create__0F2D40CE")
+  updated_at       DateTime?
+  created_by       Int?
+  updated_by       Int?
+  payroll_items    payroll_items[]
+  users            users?          @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_payrolls_approved_by")
+  drivers          drivers         @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_payrolls_drivers")
+  periods          periods         @relation(fields: [period_id], references: [id], onUpdate: NoAction, map: "FK_payrolls_periods")
+
+  @@unique([driver_id, period_id], map: "UQ_payroll")
+  @@index([driver_id, is_deleted], map: "IDX_payrolls_driver")
+  @@index([period_id, is_deleted], map: "IDX_payrolls_period")
+  @@schema("payroll")
+}
+
+model periods {
+  id                 Int        @id(map: "PK__periods__3213E83FDD3244C9") @default(autoincrement())
+  month              Int        @db.TinyInt
+  year               Int        @db.SmallInt
+  start_date         DateTime   @db.Date
+  end_date           DateTime   @db.Date
+  status             String     @default("N'open'", map: "DF__periods__status__6166761E") @db.NVarChar(20)
+  total_drivers_paid Int?
+  closed_at          DateTime?
+  closed_by          Int?
+  created_at         DateTime   @default(dbgenerated("sysdatetime()"), map: "DF__periods__created__634EBE90")
+  payrolls           payrolls[]
+  users              users?     @relation(fields: [closed_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_period_closed_by")
+
+  @@unique([month, year], map: "UQ_payroll_period")
+  @@schema("payroll")
+}
+
+model scheduler_jobs {
+  id         Int       @id(map: "PK__schedule__3213E83F1E4E4090") @default(autoincrement())
+  job_name   String    @unique(map: "UQ__schedule__57908182B0219523") @db.NVarChar(100)
+  job_type   String    @db.NVarChar(50)
+  cron_expr  String?   @db.NVarChar(100)
+  last_run   DateTime?
+  next_run   DateTime?
+  status     String    @default("N'active'", map: "DF__scheduler__statu__44952D46") @db.NVarChar(20)
+  last_error String?   @db.NVarChar(Max)
+  run_count  Int       @default(0, map: "DF__scheduler__run_c__467D75B8")
+  created_at DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__scheduler__creat__477199F1")
+
+  @@schema("workflow")
+}
+
+model system_configs {
+  id           Int      @id(map: "PK__system_c__3213E83F1311B6B8") @default(autoincrement())
+  config_key   String   @unique(map: "UQ__system_c__BDF6033DD1188710") @db.NVarChar(100)
+  config_value String   @db.NVarChar(500)
+  data_type    String   @default("N'string'", map: "DF__system_co__data___3552E9B6") @db.NVarChar(20)
+  is_encrypted Boolean  @default(false, map: "DF__system_co__is_en__373B3228")
+  description  String?  @db.NVarChar(255)
+  updated_by   Int?
+  updated_at   DateTime @default(dbgenerated("sysdatetime()"), map: "DF__system_co__updat__382F5661")
+  users        users?   @relation(fields: [updated_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_configs_users")
+
+  @@schema("audit")
+}
+
+model system_logs {
+  id          BigInt   @id(map: "PK__system_l__3213E83F8A172AC4") @default(autoincrement())
+  user_id     Int?
+  action      String   @db.NVarChar(100)
+  table_name  String?  @db.NVarChar(100)
+  record_id   String?  @db.NVarChar(50)
+  description String?
+  ip_address  String?  @db.NVarChar(45)
+  created_at  DateTime @default(dbgenerated("sysdatetime()"), map: "DF__system_lo__creat__308E3499")
+  users       users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_syslog_users")
+
+  @@schema("audit")
+}
+
+model violations {
+  id             Int       @id(map: "PK__violatio__3213E83F72113E35") @default(autoincrement())
+  driver_id      Int
+  violation_code String?   @db.NVarChar(30)
+  violation_date DateTime  @db.Date
+  content        String    @db.NVarChar(500)
+  level          String    @db.NVarChar(20)
+  penalty_amount Decimal   @default(0, map: "DF__violation__penal__1E6F845E") @db.Decimal(15, 2)
+  action         String?   @db.NVarChar(255)
+  status         String    @default("N'open'", map: "DF__violation__statu__2057CCD0") @db.NVarChar(20)
+  resolved_at    DateTime? @db.Date
+  is_appealed    Boolean   @default(false, map: "DF__violation__is_ap__22401542")
+  is_deleted     Boolean   @default(false, map: "DF__violation__is_de__2334397B")
+  deleted_at     DateTime?
+  created_at     DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__violation__creat__24285DB4")
+  updated_at     DateTime?
+  created_by     Int?
+  drivers        drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_violations_drivers")
+  users          users?    @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_violations_users")
+
+  @@index([driver_id, violation_date, is_deleted], map: "IDX_violations_driver_date")
+  @@schema("payroll")
+}
+
+model courses {
+  id           Int       @id(map: "PK__courses__3213E83FFB27A730") @default(autoincrement())
+  course_code  String    @unique(map: "UQ__courses__AB6B45F17941CC09") @db.NVarChar(30)
+  course_name  String    @db.NVarChar(150)
+  description  String?   @db.NVarChar(Max)
+  instructor   String?   @db.NVarChar(100)
+  max_score    Decimal   @default(100, map: "DF__courses__max_sco__18EBB532") @db.Decimal(5, 2)
+  pass_score   Decimal   @default(60, map: "DF__courses__pass_sc__19DFD96B") @db.Decimal(5, 2)
+  is_mandatory Boolean   @default(false, map: "DF__courses__is_mand__1AD3FDA4")
+  start_date   DateTime? @db.Date
+  end_date     DateTime? @db.Date
+  status       String    @default("N'scheduled'", map: "DF__courses__status__1BC821DD") @db.NVarChar(20)
+  is_deleted   Boolean   @default(false, map: "DF__courses__is_dele__1DB06A4F")
+  deleted_at   DateTime?
+  created_at   DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__courses__created__1EA48E88")
+  created_by   Int?
+  results      results[]
+
+  @@schema("training")
+}
+
+model driver_evaluations {
+  id               Int       @id(map: "PK__driver_e__3213E83F3F8288EB") @default(autoincrement())
+  driver_id        Int
+  evaluation_month Int       @db.TinyInt
+  evaluation_year  Int       @db.SmallInt
+  kpi_score        Decimal?  @db.Decimal(5, 2)
+  customer_rating  Decimal?  @db.Decimal(3, 2)
+  safety_score     Decimal?  @db.Decimal(5, 2)
+  overall_grade    String?   @db.NVarChar(5)
+  manager_note     String?   @db.NVarChar(Max)
+  evaluator_id     Int?
+  is_acknowledged  Boolean   @default(false, map: "DF__driver_ev__is_ac__339FAB6E")
+  acknowledged_at  DateTime?
+  is_deleted       Boolean   @default(false, map: "DF__driver_ev__is_de__3493CFA7")
+  deleted_at       DateTime?
+  created_at       DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__driver_ev__creat__3587F3E0")
+  updated_at       DateTime?
+  drivers          drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_eval_drivers")
+  users            users?    @relation(fields: [evaluator_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_eval_evaluator")
+
+  @@unique([driver_id, evaluation_month, evaluation_year], map: "UQ_evaluation_period")
+  @@schema("training")
+}
+
+model leave_requests {
+  id              Int       @id(map: "PK__leave_re__3213E83F6E836C07") @default(autoincrement())
+  driver_id       Int
+  leave_type      String    @db.NVarChar(30)
+  start_date      DateTime  @db.Date
+  end_date        DateTime  @db.Date
+  leave_days      Int?
+  reason          String?   @db.NVarChar(Max)
+  status          String    @default("N'pending'", map: "DF__leave_req__statu__3C34F16F") @db.NVarChar(20)
+  approved_by     Int?
+  approved_at     DateTime?
+  rejected_reason String?   @db.NVarChar(500)
+  is_deleted      Boolean   @default(false, map: "DF__leave_req__is_de__3E1D39E1")
+  deleted_at      DateTime?
+  created_at      DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__leave_req__creat__3F115E1A")
+  updated_at      DateTime?
+  users           users?    @relation(fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "FK_leave_approver")
+  drivers         drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_leave_drivers")
+
+  @@index([driver_id, status, is_deleted], map: "IDX_leave_driver_status")
+  @@schema("training")
+}
+
+model notifications {
+  id         BigInt    @id(map: "PK__notifica__3213E83F507F66CC") @default(autoincrement())
+  user_id    Int
+  title      String    @db.NVarChar(200)
+  content    String?   @db.NVarChar(Max)
+  noti_type  String    @default("N'info'", map: "DF__notificat__noti___44CA3770") @db.NVarChar(30)
+  priority   Int       @default(2, map: "DF__notificat__prior__46B27FE2") @db.TinyInt
+  channel    String    @default("N'in_app'", map: "DF__notificat__chann__489AC854") @db.NVarChar(20)
+  is_read    Boolean   @default(false, map: "DF__notificat__is_re__4A8310C6")
+  read_at    DateTime?
+  expires_at DateTime?
+  created_at DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__notificat__creat__4B7734FF")
+  users      users     @relation(fields: [user_id], references: [id], onUpdate: NoAction, map: "FK_noti_users")
+
+  @@index([user_id, is_read, created_at], map: "IDX_noti_user_unread")
+  @@schema("training")
+}
+
+model results {
+  id                 Int       @id(map: "PK__results__3213E83F3933DA4F") @default(autoincrement())
+  driver_id          Int
+  course_id          Int
+  attempt_number     Int       @default(1, map: "DF__results__attempt__245D67DE") @db.TinyInt
+  score              Decimal?  @db.Decimal(5, 2)
+  result             String    @default("N'pending'", map: "DF__results__result__2645B050") @db.NVarChar(20)
+  completed_at       DateTime? @db.Date
+  certificate_number String?   @db.NVarChar(50)
+  is_deleted         Boolean   @default(false, map: "DF__results__is_dele__282DF8C2")
+  deleted_at         DateTime?
+  created_at         DateTime  @default(dbgenerated("sysdatetime()"), map: "DF__results__created__29221CFB")
+  created_by         Int?
+  courses            courses   @relation(fields: [course_id], references: [id], onUpdate: NoAction, map: "FK_results_courses")
+  drivers            drivers   @relation(fields: [driver_id], references: [id], onUpdate: NoAction, map: "FK_results_drivers")
+
+  @@unique([driver_id, course_id, attempt_number], map: "UQ_training_attempt")
+  @@schema("training")
+}

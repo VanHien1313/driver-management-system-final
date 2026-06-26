@@ -1,0 +1,62 @@
+@startuml
+title HỆ THỐNG QUẢN LÝ TÀI XẾ\nUse Case Cổng tự phục vụ tài xế
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+
+actor "Tài xế\nDRIVER" as Driver
+
+rectangle "Cổng tự phục vụ tài xế\n/driver-portal + /api/me" {
+  usecase "Đăng nhập" as S_Login
+  usecase "Xem hồ sơ cá nhân" as S_Profile
+  usecase "Xem thông tin bằng lái" as S_License
+  usecase "Xem chấm công cá nhân" as S_Attendance
+  usecase "Xem bảng lương cá nhân\nđã duyệt / đã thanh toán" as S_Payroll
+  usecase "Xem đơn nghỉ phép cá nhân" as S_LeaveView
+  usecase "Tạo đơn nghỉ phép cá nhân" as S_LeaveCreate
+  usecase "Xem kết quả đào tạo cá nhân" as S_Training
+  usecase "Xem vi phạm cá nhân" as S_Violations
+  usecase "Lọc và phân trang\ndữ liệu cá nhân" as S_Filter
+  usecase "Xác định hồ sơ tài xế\ntừ tài khoản đăng nhập" as S_Ownership
+}
+
+Driver --> S_Login
+Driver --> S_Profile
+Driver --> S_License
+Driver --> S_Attendance
+Driver --> S_Payroll
+Driver --> S_LeaveView
+Driver --> S_LeaveCreate
+Driver --> S_Training
+Driver --> S_Violations
+Driver --> S_Filter
+
+S_Profile ..> S_Ownership : <<include>>
+S_License ..> S_Ownership : <<include>>
+S_Attendance ..> S_Ownership : <<include>>
+S_Payroll ..> S_Ownership : <<include>>
+S_LeaveView ..> S_Ownership : <<include>>
+S_LeaveCreate ..> S_Ownership : <<include>>
+S_Training ..> S_Ownership : <<include>>
+S_Violations ..> S_Ownership : <<include>>
+S_Filter ..> S_Ownership : <<include>>
+
+note right of S_LeaveCreate
+  Payload gửi từ frontend:
+  - leave_type
+  - start_date
+  - end_date
+  - reason
+
+  Không gửi driver_id.
+  Trạng thái mới: pending.
+end note
+
+note bottom
+  DRIVER không có global permissions.
+  DRIVER không truy cập Dashboard, Reports, Drivers, Attendance, Payroll,
+  Leave Requests hoặc Violations global.
+  Payroll self-service chỉ hiển thị approved/paid.
+end note
+@enduml
